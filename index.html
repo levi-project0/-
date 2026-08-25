@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>أداة سحب الفائزين</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=Tajawal:wght@400;500;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy: #10142A;
+    --navy-2: #171C38;
+    --gold: #E8B94D;
+    --gold-dim: #a8842f;
+    --red: #C4432A;
+    --cream: #F3EEE4;
+    --slate: #8792AE;
+    --line: rgba(243,238,228,0.14);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background: var(--navy);
+    background-image:
+      radial-gradient(circle at 15% 10%, rgba(232,185,77,0.07), transparent 40%),
+      radial-gradient(circle at 85% 90%, rgba(196,67,42,0.08), transparent 45%);
+    color: var(--cream);
+    font-family: 'Tajawal', sans-serif;
+    min-height: 100vh;
+    padding: 32px 16px 80px;
+  }
+  h1,h2,h3,.display{ font-family:'Cairo', sans-serif; }
+  .mono{ font-family:'JetBrains Mono', monospace; letter-spacing: 0.5px; }
+
+  .wrap{ max-width: 760px; margin: 0 auto; }
+
+  header{ text-align:center; margin-bottom: 30px; }
+  .eyebrow{
+    color: var(--gold);
+    font-size: 12px;
+    letter-spacing: 3px;
+    margin-bottom: 10px;
+  }
+  h1{
+    font-size: clamp(28px, 5vw, 40px);
+    font-weight: 800;
+    margin: 0 0 8px;
+  }
+  header p{ color: var(--slate); font-size: 15px; margin:0; }
+
+  .ticket{
+    background: var(--navy-2);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: 0 30px 60px -30px rgba(0,0,0,0.6);
+  }
+
+  .field{ padding: 22px 26px; }
+  .field + .field{ border-top: 1px dashed var(--line); }
+
+  label{
+    display:block;
+    font-size: 13px;
+    color: var(--gold);
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  .hint{ color: var(--slate); font-size: 12.5px; margin-top: 6px; line-height:1.6; }
+  .hint a{ color: var(--gold); }
+
+  input[type=text], input[type=number], input[type=password]{
+    width: 100%;
+    background: rgba(0,0,0,0.25);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 12px 14px;
+    color: var(--cream);
+    font-family: 'Tajawal', sans-serif;
+    font-size: 15px;
+    outline: none;
+    transition: border-color .15s;
+  }
+  input:focus{ border-color: var(--gold); }
+  input::placeholder{ color: #5b6482; }
+
+  .row2{ display:grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width:560px){ .row2{ grid-template-columns: 1fr; } }
+
+  .checkline{ display:flex; align-items:center; gap:10px; margin-top:10px;}
+  .checkline input[type=checkbox]{ width:18px; height:18px; accent-color: var(--gold); }
+  .checkline span{ font-size: 14px; color: var(--cream); }
+
+  /* perforation divider before action zone */
+  .perf{
+    position: relative;
+    height: 0;
+    border-top: 2px dashed var(--line);
+    margin: 0;
+  }
+  .perf::before, .perf::after{
+    content:"";
+    position:absolute; top:-11px;
+    width:22px; height:22px;
+    background: var(--navy);
+    border-radius: 50%;
+  }
+  .perf::before{ left:-11px; }
+  .perf::after{ right:-11px; }
+
+  .action{
+    padding: 26px;
+    text-align:center;
+  }
+
+  button.draw{
+    appearance:none; border:none; cursor:pointer;
+    background: linear-gradient(180deg, #d64f30, var(--red));
+    color: var(--cream);
+    font-family:'Cairo', sans-serif;
+    font-weight:800;
+    font-size: 17px;
+    padding: 15px 40px;
+    border-radius: 999px;
+    box-shadow: 0 10px 24px -8px rgba(196,67,42,0.55);
+    transition: transform .12s ease, box-shadow .12s ease;
+  }
+  button.draw:hover{ transform: translateY(-2px); box-shadow: 0 14px 28px -8px rgba(196,67,42,0.65); }
+  button.draw:active{ transform: translateY(0); }
+  button.draw:disabled{ opacity:0.5; cursor:not-allowed; transform:none; }
+
+  .status{
+    margin-top: 14px;
+    font-size: 13.5px;
+    color: var(--slate);
+    min-height: 18px;
+    line-height: 1.7;
+  }
+  .status.err{
+    color: #ffd7cc;
+    background: rgba(196,67,42,0.18);
+    border: 1px solid rgba(196,67,42,0.5);
+    border-radius: 10px;
+    padding: 12px 14px;
+    text-align: right;
+  }
+  .savehint{
+    font-size: 11.5px;
+    color: var(--gold-dim);
+    margin-top: 6px;
+  }
+
+  /* results */
+  .results{ margin-top: 26px; display:none; }
+  .results.show{ display:block; }
+
+  .stub{
+    position: relative;
+    background: var(--navy-2);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 20px 22px;
+    margin-bottom: 14px;
+    display:flex; align-items:center; gap:16px;
+    animation: land .5s ease both;
+  }
+  @keyframes land{
+    from{ opacity:0; transform: translateY(10px) scale(0.98); }
+    to{ opacity:1; transform: translateY(0) scale(1); }
+  }
+  .stub .num{
+    font-family:'JetBrains Mono', monospace;
+    color: var(--gold);
+    font-size: 13px;
+    background: rgba(232,185,77,0.12);
+    border: 1px solid rgba(232,185,77,0.35);
+    border-radius: 8px;
+    padding: 4px 8px;
+    flex-shrink:0;
+  }
+  .stub .who{ font-weight:700; font-family:'Cairo',sans-serif; font-size:15px; }
+  .stub .txt{ color: var(--slate); font-size: 13.5px; margin-top:4px; line-height:1.6; }
+  .stub a.goto{ margin-inline-start:auto; color: var(--gold); font-size:12.5px; text-decoration:none; flex-shrink:0; white-space:nowrap; }
+  .stub a.goto:hover{ text-decoration:underline; }
+
+  .spin-line{
+    font-family:'JetBrains Mono', monospace;
+    color: var(--slate);
+    font-size: 13.5px;
+    text-align:center;
+    padding: 14px;
+  }
+
+  .pool-info{
+    text-align:center;
+    color: var(--slate);
+    font-size: 13px;
+    margin-top: 18px;
+  }
+
+  footer{
+    text-align:center;
+    color: #545d78;
+    font-size: 12px;
+    margin-top: 34px;
+    line-height: 1.8;
+  }
+  footer a{ color: var(--slate); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="eyebrow display">TICKET №001 — سحب عشوائي</div>
+    <h1>سحب الفائزين من التعليقات</h1>
+    <p>الصق رابط الفيديو، حدد عدد الفائزين، واسحب علنياً وبشكل عادل.</p>
+  </header>
+
+  <div class="ticket">
+
+    <div class="field">
+      <label>مفتاح YouTube Data API</label>
+      <input type="password" id="apiKey" placeholder="AIza...">
+      <div class="hint">
+        يبقى في متصفحك فقط ولا يُرسل لأي مكان سوى Google مباشرة.
+        احصل عليه مجاناً من
+        <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank">Google Cloud Console</a>
+        بتفعيل "YouTube Data API v3" وإنشاء API Key.
+      </div>
+      <div class="savehint">✓ يُحفظ المفتاح تلقائياً بهذا المتصفح — ما تحتاج تكتبه كل مرة.</div>
+    </div>
+
+    <div class="field">
+      <label>رابط الفيديو</label>
+      <input type="text" id="videoUrl" placeholder="https://www.youtube.com/watch?v=...">
+    </div>
+
+    <div class="field">
+      <div class="row2">
+        <div>
+          <label>عدد الفائزين</label>
+          <input type="number" id="winnerCount" value="1" min="1" max="20">
+        </div>
+        <div>
+          <label>كلمة إلزامية (اختياري)</label>
+          <input type="text" id="keyword" placeholder="مثال: @اسم_صديق">
+        </div>
+      </div>
+      <div class="checkline">
+        <input type="checkbox" id="uniqueUsers" checked>
+        <span>مستخدم واحد بحد أقصى فائز واحد (تجاهل التكرار)</span>
+      </div>
+    </div>
+
+    <div class="perf"></div>
+
+    <div class="action">
+      <button class="draw" id="drawBtn">اسحب الفائز 🎟</button>
+      <div class="status" id="status">جاهز للسحب.</div>
+    </div>
+
+  </div>
+
+  <div class="pool-info" id="poolInfo"></div>
+
+  <div class="results" id="results"></div>
+
+  <footer>
+    السحب يتم محلياً في متصفحك عبر مولّد أرقام عشوائي آمن — لا نخزّن أي بيانات.<br>
+    لا يُستخدم رابط الفيديو أو المفتاح إلا للاتصال المباشر بواجهة YouTube.
+  </footer>
+
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const statusEl = $('status');
+const poolInfoEl = $('poolInfo');
+const resultsEl = $('results');
+const drawBtn = $('drawBtn');
+
+function extractVideoId(raw){
+  let str = raw.trim();
+  if(!str) return null;
+  // add a scheme if the user pasted a bare domain (e.g. "youtu.be/xyz" or "youtube.com/watch?v=xyz")
+  if(!/^https?:\/\//i.test(str)) str = 'https://' + str;
+  try{
+    const u = new URL(str);
+    if(u.hostname.includes('youtu.be')) return u.pathname.slice(1).split('/')[0] || null;
+    if(u.searchParams.get('v')) return u.searchParams.get('v');
+    const shorts = u.pathname.match(/\/shorts\/([^/?]+)/);
+    if(shorts) return shorts[1];
+    const embed = u.pathname.match(/\/embed\/([^/?]+)/);
+    if(embed) return embed[1];
+    const live = u.pathname.match(/\/live\/([^/?]+)/);
+    if(live) return live[1];
+  }catch(e){}
+  // last resort: an 11-char video id pasted directly with no URL at all
+  if(/^[A-Za-z0-9_-]{11}$/.test(raw.trim())) return raw.trim();
+  return null;
+}
+
+function setStatus(msg, isErr){
+  statusEl.textContent = msg;
+  statusEl.className = 'status' + (isErr ? ' err' : '');
+}
+
+// friendlier Arabic explanations for the errors people actually hit
+function friendlyError(reason){
+  const r = (reason || '').toLowerCase();
+  if(r.includes('api key not valid') || r.includes('invalid api key') || r.includes('api_key_invalid')){
+    return 'المفتاح غير صالح. تأكد من نسخه كاملاً بدون مسافات، ولو أنشأته للتو انتظر 2-3 دقائق فعادة يحتاج المفتاح الجديد وقت ليصبح فعالاً.';
+  }
+  if(r.includes('has not been used') || r.includes('disabled') && r.includes('project') || r.includes('accessnotconfigured')){
+    return 'الـ API غير مفعّل على هذا المشروع بعد، أو ما زال يحتاج بضع دقائق ليصبح فعالاً بعد التفعيل.';
+  }
+  if(r.includes('quota')){
+    return 'انتهت حصة اليوم المجانية لمفتاح API (Quota). جرّب غداً أو أنشئ مشروعاً جديداً بمفتاح جديد.';
+  }
+  if(r.includes('commentsdisabled')){
+    return 'التعليقات مغلقة على هذا الفيديو تحديداً، فلا يمكن سحب فائزين منه.';
+  }
+  if(r.includes('videonotfound') || r.includes('not found')){
+    return 'ما قدرنا نلقى الفيديو. تأكد أن الرابط صحيح وأن الفيديو غير خاص.';
+  }
+  if(r.includes('referer') || r.includes('referrer') || r.includes('requests from this')){
+    return 'المفتاح مقيّد بموقع إلكتروني معيّن (HTTP referrer) وهذا الملف لا يطابقه. ارجع لصفحة "أوراق اعتماد" بـ Google Cloud وغيّر قيود التطبيق إلى "لا أحد"، أو أزل قيد المواقع الإلكترونية.';
+  }
+  if(r.includes('failed to fetch') || r.includes('networkerror') || r.includes('load failed')){
+    return 'تعذّر الاتصال بالإنترنت أو تم حظر الطلب. تأكد من اتصالك بالشبكة وحاول مجدداً.';
+  }
+  return reason || 'خطأ غير معروف.';
+}
+
+async function fetchAllComments(videoId, apiKey, onProgress){
+  let comments = [];
+  let pageToken = '';
+  let pages = 0;
+  const MAX_PAGES = 15; // up to ~1500 top-level comments, keeps quota sane
+  do{
+    const params = new URLSearchParams({
+      part: 'snippet',
+      videoId,
+      maxResults: '100',
+      order: 'relevance',
+      textFormat: 'plainText',
+      key: apiKey
+    });
+    if(pageToken) params.set('pageToken', pageToken);
+    const res = await fetch('https://www.googleapis.com/youtube/v3/commentThreads?' + params.toString());
+    if(!res.ok){
+      const body = await res.json().catch(()=>({}));
+      const reason = body?.error?.message || ('HTTP ' + res.status);
+      throw new Error(reason);
+    }
+    const data = await res.json();
+    const items = (data.items || []).map(it => {
+      const s = it.snippet.topLevelComment.snippet;
+      return {
+        author: s.authorDisplayName,
+        authorChannelUrl: s.authorChannelUrl,
+        text: s.textDisplay,
+        commentId: it.snippet.topLevelComment.id,
+        publishedAt: s.publishedAt
+      };
+    });
+    comments = comments.concat(items);
+    pageToken = data.nextPageToken;
+    pages++;
+    onProgress(comments.length);
+  } while(pageToken && pages < MAX_PAGES);
+  return comments;
+}
+
+function secureRandomInt(maxExclusive){
+  const arr = new Uint32Array(1);
+  const limit = Math.floor(0xFFFFFFFF / maxExclusive) * maxExclusive;
+  let x;
+  do{ crypto.getRandomValues(arr); x = arr[0]; } while(x >= limit);
+  return x % maxExclusive;
+}
+
+function pickWinners(pool, count){
+  const chosen = [];
+  const working = pool.slice();
+  count = Math.min(count, working.length);
+  for(let i=0; i<count; i++){
+    const idx = secureRandomInt(working.length);
+    chosen.push(working[idx]);
+    working.splice(idx, 1);
+  }
+  return chosen;
+}
+
+function escapeHtml(str){
+  const d = document.createElement('div');
+  d.textContent = str;
+  return d.innerHTML;
+}
+
+function renderWinners(winners){
+  resultsEl.innerHTML = '';
+  resultsEl.classList.add('show');
+  winners.forEach((w, i) => {
+    const div = document.createElement('div');
+    div.className = 'stub';
+    div.style.animationDelay = (i * 0.12) + 's';
+    const link = w.authorChannelUrl || '#';
+    div.innerHTML = `
+      <div class="num mono">#${String(i+1).padStart(2,'0')}</div>
+      <div style="flex:1; min-width:0;">
+        <div class="who">${escapeHtml(w.author)}</div>
+        <div class="txt">${escapeHtml(w.text).slice(0, 140)}${w.text.length>140?'…':''}</div>
+      </div>
+      <a class="goto" href="${link}" target="_blank">فتح القناة ↗</a>
+    `;
+    resultsEl.appendChild(div);
+  });
+}
+
+// remember the API key locally so it doesn't need retyping each visit
+const STORAGE_KEY = 'yt_winner_picker_api_key';
+try{
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if(saved) $('apiKey').value = saved;
+}catch(e){ /* localStorage unavailable, e.g. private browsing */ }
+
+$('apiKey').addEventListener('change', () => {
+  try{ localStorage.setItem(STORAGE_KEY, $('apiKey').value.trim()); }catch(e){}
+});
+
+drawBtn.addEventListener('click', async () => {
+  const apiKey = $('apiKey').value.trim();
+  const videoUrl = $('videoUrl').value.trim();
+  const winnerCount = Math.max(1, parseInt($('winnerCount').value || '1', 10));
+  const keyword = $('keyword').value.trim().toLowerCase();
+  const uniqueUsers = $('uniqueUsers').checked;
+
+  resultsEl.classList.remove('show');
+  resultsEl.innerHTML = '';
+  poolInfoEl.textContent = '';
+
+  if(!apiKey){ setStatus('أدخل مفتاح API أولاً.', true); return; }
+  try{ localStorage.setItem(STORAGE_KEY, apiKey); }catch(e){}
+
+  const videoId = extractVideoId(videoUrl);
+  if(!videoId){ setStatus('رابط الفيديو غير صالح، تأكد منه (يجب أن يحتوي رابط يوتيوب كامل أو معرّف الفيديو).', true); return; }
+
+  drawBtn.disabled = true;
+  try{
+    setStatus('جاري تحميل التعليقات...');
+    let comments = await fetchAllComments(videoId, apiKey, (n) => {
+      setStatus(`جاري تحميل التعليقات... (${n} حتى الآن)`);
+    });
+
+    if(keyword){
+      comments = comments.filter(c => c.text.toLowerCase().includes(keyword));
+    }
+    if(uniqueUsers){
+      const seen = new Set();
+      comments = comments.filter(c => {
+        if(seen.has(c.author)) return false;
+        seen.add(c.author);
+        return true;
+      });
+    }
+
+    if(comments.length === 0){
+      setStatus('لا توجد تعليقات مطابقة للشروط.', true);
+      drawBtn.disabled = false;
+      return;
+    }
+
+    poolInfoEl.textContent = `عدد التعليقات المؤهلة للسحب: ${comments.length}`;
+    setStatus('جاري السحب...');
+
+    // brief suspense sequence
+    await new Promise(r => setTimeout(r, 500));
+
+    const winners = pickWinners(comments, winnerCount);
+    renderWinners(winners);
+    setStatus(`تم السحب — ${winners.length} فائز من أصل ${comments.length} تعليق.`);
+  }catch(err){
+    console.error('YouTube winner picker error:', err);
+    setStatus('⚠ ' + friendlyError(err.message), true);
+  }finally{
+    drawBtn.disabled = false;
+  }
+});
+</script>
+</body>
+</html>
